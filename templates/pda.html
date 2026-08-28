@@ -1,0 +1,376 @@
+{% extends "base.html" %}
+
+{% block title %}PDA Simulator - PDA Contract Grammar Validator{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Pushdown Automaton (PDA) Simulator</h1>
+    <p class="subtitle">Enter a clause, start the simulation, and step through configuration transitions, stack operations, and states.</p>
+</div>
+
+<div class="simulator-layout">
+    <!-- Control Panel -->
+    <div class="sim-controls glass-card">
+        <h2>Simulator Controls</h2>
+        
+        <div class="form-group">
+            <label for="sim-input"><strong>Input Clause:</strong></label>
+            <input type="text" id="sim-input" class="form-control text-editor font-mono" 
+                   value="The Buyer shall pay the Seller within 30 days." 
+                   placeholder="Enter a clause (e.g. 'The Seller shall deliver the Goods.')">
+        </div>
+        
+        <!-- Preset Examples Selector -->
+        <div class="sim-presets">
+            <button class="btn btn-secondary btn-xs" onclick="loadSimPreset('The Buyer shall pay the Seller within 30 days.')">Payment Case</button>
+            <button class="btn btn-secondary btn-xs" onclick="loadSimPreset('The Seller shall deliver the Goods within 15 days.')">Delivery Case</button>
+            <button class="btn btn-secondary btn-xs" onclick="loadSimPreset('The Buyer pay the Seller.')">Error Case (Missing shall)</button>
+            <button class="btn btn-secondary btn-xs" onclick="loadSimPreset('The Seller shall Goods deliver.')">Error Case (Word Order)</button>
+        </div>
+
+        <div class="btn-group control-buttons">
+            <button id="btn-start" class="btn btn-primary" onclick="startSimulation()">Start Simulation</button>
+            <button id="btn-prev" class="btn btn-secondary" onclick="prevStep()" disabled>Previous Step</button>
+            <button id="btn-next" class="btn btn-accent" onclick="nextStep()" disabled>Next Step</button>
+            <button id="btn-reset" class="btn btn-secondary" onclick="resetSimulation()">Reset</button>
+        </div>
+        
+        <!-- Transition Detail Card -->
+        <div class="transition-detail-card font-mono hide" id="trans-card">
+            <h4>Active Step Details</h4>
+            <p><strong>Step:</strong> <span id="sim-step-num">-</span></p>
+            <p><strong>Action:</strong> <span id="sim-action" class="text-primary">-</span></p>
+            <p><strong>Current State:</strong> <span id="sim-state" class="badge badge-state">-</span></p>
+            <p><strong>Next State:</strong> <span id="sim-next-state" class="badge badge-state">-</span></p>
+        </div>
+
+        <div id="sim-error-alert" class="alert alert-danger hide"></div>
+    </div>
+
+    <!-- Visualization Workspace -->
+    <div class="sim-visuals glass-card">
+        <div class="visuals-header">
+            <h2>Execution Visualizer</h2>
+            <span id="sim-status-badge" class="badge status-badge status-idle">IDLE</span>
+        </div>
+
+        <!-- Token Tape Visualizer -->
+        <div class="tape-container">
+            <h3>Input Tape</h3>
+            <div id="tape-tokens" class="tape-tokens">
+                <!-- Tokens will render here -->
+                <span class="tape-empty">No simulation loaded</span>
+            </div>
+        </div>
+
+        <div class="visuals-body">
+            <!-- SVG State Diagram -->
+            <div class="diagram-section">
+                <h3>State Transition Diagram</h3>
+                <svg width="450" height="280" class="state-svg" id="pda-svg">
+                    <!-- Marker for arrows -->
+                    <defs>
+                        <marker id="arrow" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+                        </marker>
+                        <marker id="arrow-active" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#00e5ff" />
+                        </marker>
+                    </defs>
+
+                    <!-- q0 State (Start) -->
+                    <g id="state-q0" class="svg-state">
+                        <circle cx="60" cy="80" r="22" class="state-circle" />
+                        <text x="60" y="85" text-anchor="middle" class="state-text">q0</text>
+                        <text x="60" y="45" text-anchor="middle" class="state-desc">Start</text>
+                    </g>
+                    <!-- Start arrow -->
+                    <line x1="15" y1="80" x2="38" y2="80" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
+
+                    <!-- q0 -> q1 Arrow -->
+                    <path d="M 82 80 L 168 80" id="path-q0-q1" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
+                    <text x="125" y="70" text-anchor="middle" class="path-label">ε, ε → S</text>
+
+                    <!-- q1 State (Parsing loop) -->
+                    <g id="state-q1" class="svg-state">
+                        <circle cx="190" cy="80" r="22" class="state-circle" />
+                        <text x="190" y="85" text-anchor="middle" class="state-text">q1</text>
+                        <text x="190" y="45" text-anchor="middle" class="state-desc">Parsing</text>
+                    </g>
+                    <!-- q1 Self loop -->
+                    <path d="M 180 59 C 160 20, 220 20, 200 59" id="path-q1-loop" stroke="#94a3b8" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+                    <text x="190" y="15" text-anchor="middle" class="path-label font-xs">Non-terminal: ε, A → α <br> Terminal: a, a → ε</text>
+
+                    <!-- q1 -> q_accept Arrow -->
+                    <path d="M 212 80 L 338 80" id="path-q1-accept" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
+                    <text x="275" y="70" text-anchor="middle" class="path-label">ε, $ → ε</text>
+
+                    <!-- q_accept State (Accepting) -->
+                    <g id="state-q_accept" class="svg-state">
+                        <circle cx="360" cy="80" r="22" class="state-circle-outer" />
+                        <circle cx="360" cy="80" r="17" class="state-circle" />
+                        <text x="360" y="85" text-anchor="middle" class="state-text">q_acc</text>
+                        <text x="360" y="45" text-anchor="middle" class="state-desc">Accept</text>
+                    </g>
+
+                    <!-- q1 -> q_error Arrow -->
+                    <path d="M 190 102 L 190 188" id="path-q1-error" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
+                    <text x="205" y="150" text-anchor="start" class="path-label">Mismatch / Stuck</text>
+
+                    <!-- q_error State (Reject/Halt) -->
+                    <g id="state-q_error" class="svg-state">
+                        <circle cx="190" cy="210" r="22" class="state-circle-error" />
+                        <text x="190" y="215" text-anchor="middle" class="state-text">q_err</text>
+                        <text x="190" y="248" text-anchor="middle" class="state-desc-error">Reject</text>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- Vertical Stack Visualizer -->
+            <div class="stack-section">
+                <h3>Pushdown Stack</h3>
+                <div class="stack-container">
+                    <div id="stack-frames" class="stack-frames">
+                        <!-- Stack items will render here -->
+                        <div class="stack-empty-msg">Stack is empty</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let simSteps = [];
+    let simTokens = [];
+    let currentStep = -1;
+    let isSimulating = false;
+
+    function loadSimPreset(clause) {
+        document.getElementById("sim-input").value = clause;
+        resetSimulation();
+    }
+
+    function resetSimulation() {
+        simSteps = [];
+        simTokens = [];
+        currentStep = -1;
+        isSimulating = false;
+        
+        // Reset badges and buttons
+        const badge = document.getElementById("sim-status-badge");
+        badge.textContent = "IDLE";
+        badge.className = "badge status-badge status-idle";
+        
+        document.getElementById("btn-prev").disabled = true;
+        document.getElementById("btn-next").disabled = true;
+        document.getElementById("btn-start").disabled = false;
+        
+        // Hide details
+        document.getElementById("trans-card").classList.add("hide");
+        document.getElementById("sim-error-alert").classList.add("hide");
+        
+        // Clear visuals
+        document.getElementById("tape-tokens").innerHTML = '<span class="tape-empty">No simulation loaded</span>';
+        document.getElementById("stack-frames").innerHTML = '<div class="stack-empty-msg">Stack is empty</div>';
+        
+        // Reset SVG highlight styles
+        document.querySelectorAll(".svg-state").forEach(el => el.classList.remove("active", "error", "success"));
+        document.querySelectorAll("line, path").forEach(el => {
+            el.setAttribute("stroke", "#94a3b8");
+            if (el.hasAttribute("marker-end")) el.setAttribute("marker-end", "url(#arrow)");
+        });
+    }
+
+    function startSimulation() {
+        const clause = document.getElementById("sim-input").value.strip ? document.getElementById("sim-input").value.strip() : document.getElementById("sim-input").value;
+        if (!clause) {
+            showError("Please enter a clause to simulate.");
+            return;
+        }
+
+        // Call backend API
+        fetch("/api/simulate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ clause: clause })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                showError(data.error);
+                return;
+            }
+            
+            simSteps = data.steps;
+            simTokens = data.tokens;
+            currentStep = 0;
+            isSimulating = true;
+            
+            // Set buttons
+            document.getElementById("btn-start").disabled = true;
+            document.getElementById("btn-prev").disabled = true;
+            document.getElementById("btn-next").disabled = simSteps.length <= 1;
+            
+            // Render tape and step
+            renderTape();
+            renderStep(0);
+        })
+        .catch(err => {
+            showError("Network error. Could not reach simulation API.");
+        });
+    }
+
+    function renderTape() {
+        const tape = document.getElementById("tape-tokens");
+        tape.innerHTML = "";
+        simTokens.forEach((t, i) => {
+            const span = document.createElement("span");
+            span.className = "tape-token";
+            span.id = `tape-token-${i}`;
+            span.textContent = t;
+            tape.appendChild(span);
+        });
+    }
+
+    function renderStep(idx) {
+        if (idx < 0 || idx >= simSteps.length) return;
+        
+        const step = simSteps[idx];
+        
+        // 1. Show Step detail card
+        document.getElementById("trans-card").classList.remove("hide");
+        document.getElementById("sim-step-num").textContent = `${idx + 1} / ${simSteps.length}`;
+        document.getElementById("sim-action").textContent = step.action;
+        document.getElementById("sim-state").textContent = step.state;
+        document.getElementById("sim-next-state").textContent = step.next_state;
+
+        // 2. Update status badge
+        const badge = document.getElementById("sim-status-badge");
+        if (step.next_state === "q_accept") {
+            badge.textContent = "ACCEPTED";
+            badge.className = "badge status-badge status-accepted";
+        } else if (step.next_state === "q_error") {
+            badge.textContent = "REJECTED";
+            badge.className = "badge status-badge status-rejected";
+        } else {
+            badge.textContent = "RUNNING";
+            badge.className = "badge status-badge status-running";
+        }
+
+        // 3. Highlight Token on Tape
+        document.querySelectorAll(".tape-token").forEach(t => t.className = "tape-token");
+        
+        const activeIdx = step.input_index;
+        // Highlight active token
+        if (activeIdx < simTokens.length && step.next_state !== "q_error") {
+            const activeToken = document.getElementById(`tape-token-${activeIdx}`);
+            if (activeToken) activeToken.classList.add("active");
+        }
+        
+        // Grey out previous tokens
+        for (let i = 0; i < activeIdx; i++) {
+            const prevToken = document.getElementById(`tape-token-${i}`);
+            if (prevToken) prevToken.classList.add("read");
+        }
+
+        // 4. Render stack vertical pile
+        const stackList = document.getElementById("stack-frames");
+        stackList.innerHTML = "";
+        
+        if (step.stack === "Empty" || !step.stack.trim()) {
+            stackList.innerHTML = '<div class="stack-empty-msg">Stack is empty ($)</div>';
+        } else {
+            const symbols = step.stack.split(" → ");
+            symbols.forEach((sym, i) => {
+                const frame = document.createElement("div");
+                frame.className = "stack-frame";
+                if (i === 0) frame.classList.add("stack-top");
+                
+                // Determine style depending on if terminal or non-terminal
+                if (sym === sym.toUpperCase() && sym !== sym.toLowerCase()) {
+                    frame.classList.add("frame-nonterminal");
+                } else {
+                    frame.classList.add("frame-terminal");
+                }
+                
+                frame.textContent = sym;
+                stackList.appendChild(frame);
+            });
+        }
+
+        // 5. Highlight SVG Diagram
+        // Reset styles first
+        document.querySelectorAll(".svg-state").forEach(el => el.classList.remove("active", "error", "success"));
+        document.querySelectorAll("line, path").forEach(el => {
+            el.setAttribute("stroke", "#94a3b8");
+            if (el.hasAttribute("marker-end")) el.setAttribute("marker-end", "url(#arrow)");
+        });
+
+        // Set active states
+        const stateNode = document.getElementById(`state-${step.state}`);
+        if (stateNode) stateNode.classList.add("active");
+
+        // Highlight paths and destination state
+        let pathId = null;
+        if (step.state === "q0" && step.next_state === "q1") {
+            pathId = "path-q0-q1";
+        } else if (step.state === "q1" && step.next_state === "q1") {
+            pathId = "path-q1-loop";
+        } else if (step.state === "q1" && step.next_state === "q_accept") {
+            pathId = "path-q1-accept";
+        } else if (step.state === "q1" && step.next_state === "q_error") {
+            pathId = "path-q1-error";
+        }
+
+        if (pathId) {
+            const pathNode = document.getElementById(pathId);
+            if (pathNode) {
+                pathNode.setAttribute("stroke", "#00e5ff");
+                pathNode.setAttribute("marker-end", "url(#arrow-active)");
+            }
+        }
+
+        // Color final states appropriately
+        if (step.next_state === "q_accept") {
+            const accNode = document.getElementById("state-q_accept");
+            if (accNode) accNode.classList.add("success");
+        } else if (step.next_state === "q_error") {
+            const errNode = document.getElementById("state-q_error");
+            if (errNode) errNode.classList.add("error");
+            const q1Node = document.getElementById("state-q1");
+            if (q1Node) q1Node.classList.remove("active");
+        }
+    }
+
+    function nextStep() {
+        if (!isSimulating || currentStep >= simSteps.length - 1) return;
+        currentStep++;
+        renderStep(currentStep);
+        
+        document.getElementById("btn-prev").disabled = false;
+        if (currentStep === simSteps.length - 1) {
+            document.getElementById("btn-next").disabled = true;
+        }
+    }
+
+    function prevStep() {
+        if (!isSimulating || currentStep <= 0) return;
+        currentStep--;
+        renderStep(currentStep);
+        
+        document.getElementById("btn-next").disabled = false;
+        if (currentStep === 0) {
+            document.getElementById("btn-prev").disabled = true;
+        }
+    }
+
+    function showError(msg) {
+        const err = document.getElementById("sim-error-alert");
+        err.textContent = msg;
+        err.classList.remove("hide");
+    }
+</script>
+{% endblock %}

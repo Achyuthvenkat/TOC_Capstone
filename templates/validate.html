@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}Validate Contract - PDA Contract Grammar Validator{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Contract Grammar Validation Dashboard</h1>
+    <p class="subtitle">Enter or upload your legal contract clauses below. The PDA validation engine will tokenize and verify their grammatical structures.</p>
+</div>
+
+<div class="validation-container">
+    <!-- Left Panel: Input & Controls -->
+    <div class="input-panel glass-card">
+        <h2>Contract Input</h2>
+        
+        <!-- Predefined Test Case Selector for Viva Demo -->
+        <div class="demo-selector-container">
+            <label for="demo-cases"><strong>💡 Demo Test Cases:</strong></label>
+            <select id="demo-cases" class="form-control" onchange="loadDemoCase()">
+                <option value="">-- Choose a sample test case --</option>
+                <option value="valid-payment">Valid: Payment Clause</option>
+                <option value="valid-delivery">Valid: Delivery Clause</option>
+                <option value="valid-obligation">Valid: General Obligation Clause</option>
+                <option value="valid-confidentiality">Valid: Confidentiality Clause</option>
+                <option value="valid-termination">Valid: Termination Clause</option>
+                <option value="invalid-missing-shall">Invalid: Missing "shall"</option>
+                <option value="invalid-word-order">Invalid: Incorrect Word Order</option>
+                <option value="invalid-incomplete">Invalid: Incomplete Clause</option>
+            </select>
+        </div>
+
+        <form action="{{ url_for('validate') }}" method="POST" enctype="multipart/form-data" id="validation-form">
+            <div class="form-group">
+                <textarea name="contract_text" id="contract_text" rows="12" placeholder="Write or paste your legal contract clauses here (separate multiple clauses with periods, semicolons, or newlines)..." required class="form-control text-editor">{% if report %}{{ report.text }}{% endif %}</textarea>
+            </div>
+            
+            <div class="file-upload-section">
+                <label for="contract_file" class="file-upload-label">
+                    <span>Or upload a text file:</span>
+                    <input type="file" name="contract_file" id="contract_file" accept=".txt" class="file-input" onchange="handleFileChange()">
+                    <span id="file-name-display" class="file-name-display">No file chosen</span>
+                </label>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary">Validate Contract</button>
+                <button type="button" class="btn btn-secondary" onclick="clearEditor()">Clear Input</button>
+            </div>
+        </form>
+        
+        {% if error %}
+        <div class="alert alert-danger animate-fade-in">
+            <strong>Error:</strong> {{ error }}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Right Panel: Results Dashboard -->
+    {% if report %}
+    <div class="results-panel glass-card animate-fade-in">
+        <h2>Validation Summary</h2>
+        
+        <div class="summary-stats">
+            <div class="stat-card">
+                <span class="stat-label">PDA Status</span>
+                <span class="stat-value status-badge status-{{ report.pda_status | lower | replace(' ', '-') }}">
+                    {{ report.pda_status }}
+                </span>
+            </div>
+            
+            <div class="stat-card">
+                <span class="stat-label">Score</span>
+                <span class="stat-value text-gradient font-bold">{{ report.score }}%</span>
+                <div class="progress-bar-container">
+                    <div class="progress-bar bg-success" style="width: {{ report.score }}%"></div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <span class="stat-label">Clauses</span>
+                <span class="stat-value">{{ report.valid_count }} / {{ report.total_clauses }} Valid</span>
+            </div>
+        </div>
+
+        <div class="report-actions">
+            <a href="{{ url_for('report', report_id=report.id) }}" target="_blank" class="btn btn-secondary btn-sm">📄 View Print Report</a>
+            <a href="{{ url_for('download_report', report_id=report.id) }}" class="btn btn-secondary btn-sm">📥 Download HTML Report</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Detailed Clause Breakdown Section -->
+{% if report %}
+<div class="clauses-breakdown-section glass-card animate-fade-in-delayed">
+    <h2>Detailed Clause-by-Clause Validation</h2>
+    <div class="clauses-list">
+        {% for clause in report.clauses %}
+        <div class="clause-card {% if clause.accepted %}clause-valid{% else %}clause-invalid{% endif %}">
+            <div class="clause-header">
+                <span class="clause-number">Clause #{{ clause.index }}</span>
+                <span class="badge {% if clause.accepted %}badge-success{% else %}badge-danger{% endif %}">
+                    {% if clause.accepted %}VALID ✓{% else %}INVALID ✗{% endif %}
+                </span>
+                
+                {% if clause.accepted %}
+                <span class="clause-rule-badge">CFG Rule: {{ clause.matched_rule }}</span>
+                {% endif %}
+            </div>
+            
+            <div class="clause-body">
+                <p class="clause-text">
+                    {% if clause.accepted %}
+                        {{ clause.original_text }}
+                    {% else %}
+                        <!-- Highlight error token -->
+                        {% for t in clause.tokens %}
+                            {% if loop.index0 == clause.error.index %}
+                                <span class="error-highlight" title="Error point: {{ clause.error.message }}">{{ t }}</span>
+                            {% else %}
+                                <span>{{ t }}</span>
+                            {% endif %}
+                        {% endfor %}
+                        {% if clause.error.token == "EOF" %}
+                            <span class="error-highlight" title="Error point: Incomplete clause">[Incomplete Ending]</span>
+                        {% endif %}
+                    {% endif %}
+                </p>
+                
+                {% if not clause.accepted %}
+                <div class="error-details">
+                    <p class="error-message"><strong>❌ PDA Parse Error:</strong> {{ clause.error.message }}</p>
+                    <p class="suggested-correction">
+                        <strong>💡 Suggestion:</strong> 
+                        <span class="suggestion-highlight">"{{ clause.error.suggestion.suggestion_text }}"</span>
+                        <br>
+                        <span class="suggestion-explanation">({{ clause.error.suggestion.explanation }})</span>
+                    </p>
+                    <button class="btn btn-accent btn-xs" onclick="applyCorrection(`{{ clause.error.suggestion.suggestion_text | escape }}`)">Apply Suggestion</button>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Preprocessed Tokens Display -->
+            <div class="tokens-display">
+                <strong>Preprocessed Tokens:</strong>
+                <div class="tokens-list">
+                    {% for token in clause.tokens %}
+                    <span class="token-tag">{{ token }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Expandable PDA Log -->
+            <div class="pda-log-toggle">
+                <button class="btn btn-secondary btn-xs" onclick="togglePdaLog('pda-log-{{ clause.index }}')">
+                    🔍 Toggle PDA Stack Transition Log
+                </button>
+            </div>
+            
+            <div id="pda-log-{{ clause.index }}" class="pda-log-table-container hide">
+                <table class="pda-table">
+                    <thead>
+                        <tr>
+                            <th>Step</th>
+                            <th>State</th>
+                            <th>Input Symbol</th>
+                            <th>Stack (Top → Bottom)</th>
+                            <th>Action / Stack Operation</th>
+                            <th>Next State</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for step in clause.pda_log %}
+                        <tr class="{% if 'REJECT' in step.action %}row-error{% elif 'ACCEPT' in step.action %}row-accept{% endif %}">
+                            <td>{{ step.step }}</td>
+                            <td><span class="badge badge-state">{{ step.state }}</span></td>
+                            <td><code class="code-token">{{ step.input_symbol }}</code></td>
+                            <td><code class="code-stack">{{ step.stack }}</code></td>
+                            <td class="td-action">{{ step.action }}</td>
+                            <td><span class="badge badge-state">{{ step.next_state }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Dictionary of predefined test cases to assist users during evaluation
+    const demoCases = {
+        "valid-payment": "The Buyer shall pay the Seller within 30 days.",
+        "valid-delivery": "The Seller shall deliver the Goods within 15 days.",
+        "valid-obligation": "The Buyer shall provide the required documents.",
+        "valid-confidentiality": "The Party shall maintain confidentiality of the information.",
+        "valid-termination": "Either Party may terminate the Agreement with 30 days notice.",
+        "invalid-missing-shall": "The Buyer pay the Seller within 30 days.",
+        "invalid-word-order": "The Seller shall Goods deliver.",
+        "invalid-incomplete": "Buyer shall."
+    };
+
+    function loadDemoCase() {
+        const select = document.getElementById("demo-cases");
+        const selectedValue = select.value;
+        if (selectedValue && demoCases[selectedValue]) {
+            document.getElementById("contract_text").value = demoCases[selectedValue];
+        }
+    }
+
+    function clearEditor() {
+        document.getElementById("contract_text").value = "";
+        document.getElementById("demo-cases").value = "";
+        document.getElementById("file_name-display").textContent = "No file chosen";
+        document.getElementById("contract_file").value = "";
+    }
+
+    function handleFileChange() {
+        const fileInput = document.getElementById("contract_file");
+        const display = document.getElementById("file-name-display");
+        if (fileInput.files.length > 0) {
+            display.textContent = fileInput.files[0].name;
+            
+            // Read file content locally if text area is empty
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById("contract_text").value = e.target.result;
+            };
+            reader.readAsText(fileInput.files[0]);
+        } else {
+            display.textContent = "No file chosen";
+        }
+    }
+
+    function applyCorrection(correctedText) {
+        // Unescape quotes if any
+        const cleaned = correctedText.replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+        document.getElementById("contract_text").value = cleaned;
+        // Scroll to editor and trigger submit
+        document.getElementById("contract_text").focus();
+        window.scrollTo({ top: document.getElementById("validation-form").offsetTop - 100, behavior: 'smooth' });
+    }
+
+    function togglePdaLog(id) {
+        const logDiv = document.getElementById(id);
+        if (logDiv.classList.contains("hide")) {
+            logDiv.classList.remove("hide");
+        } else {
+            logDiv.classList.add("hide");
+        }
+    }
+</script>
+{% endblock %}

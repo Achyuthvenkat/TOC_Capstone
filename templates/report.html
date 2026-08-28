@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contract Validation Report - {{ report.id }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --primary: #38bdf8;
+            --accent: #00e5ff;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        body.print-report {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 40px 20px;
+            line-height: 1.5;
+        }
+
+        .report-wrapper {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+        }
+
+        .no-print-zone {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-bottom: 24px;
+        }
+
+        .btn-report {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            text-decoration: none;
+            border: none;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary);
+            color: #0f172a;
+        }
+        
+        .btn-secondary {
+            background-color: var(--border-color);
+            color: var(--text-color);
+            border: 1px solid #475569;
+        }
+
+        .btn-report:hover {
+            opacity: 0.9;
+        }
+
+        .report-header {
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        .report-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 28px;
+            margin: 0 0 10px 0;
+            color: var(--text-color);
+            letter-spacing: -0.5px;
+        }
+        
+        .text-gradient {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .metadata-item strong {
+            color: var(--text-color);
+        }
+
+        .summary-box {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 40px;
+        }
+
+        .sum-card {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .sum-value {
+            display: block;
+            font-size: 24px;
+            font-weight: 700;
+            font-family: 'Outfit', sans-serif;
+            margin-bottom: 4px;
+        }
+        
+        .status-accepted { color: var(--success); }
+        .status-partially-accepted { color: #f59e0b; }
+        .status-rejected { color: var(--danger); }
+
+        .sum-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .section-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 20px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+            margin: 30px 0 20px 0;
+            color: var(--primary);
+        }
+
+        .clause-item {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        
+        .clause-valid { border-left: 4px solid var(--success); }
+        .clause-invalid { border-left: 4px solid var(--danger); }
+
+        .clause-hdr {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .clause-num {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+        
+        .badge-success { background-color: rgba(16, 185, 129, 0.2); color: var(--success); border: 1px solid var(--success); }
+        .badge-danger { background-color: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid var(--danger); }
+        .badge-rule { background-color: rgba(56, 189, 248, 0.2); color: var(--primary); border: 1px solid var(--primary); }
+
+        .clause-txt {
+            font-size: 15px;
+            margin: 0 0 16px 0;
+            line-height: 1.6;
+        }
+
+        .error-box {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 6px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+        
+        .error-box strong { color: var(--danger); }
+
+        .sugg-box {
+            background: rgba(0, 229, 255, 0.08);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 6px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+        .sugg-box strong { color: var(--accent); }
+        
+        .log-heading {
+            font-size: 13px;
+            margin: 16px 0 8px 0;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .pda-report-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            margin-top: 10px;
+        }
+
+        .pda-report-table th, .pda-report-table td {
+            border: 1px solid var(--border-color);
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        .pda-report-table th {
+            background-color: rgba(15, 23, 42, 0.8);
+            color: var(--text-color);
+        }
+
+        .row-err { background-color: rgba(239, 68, 68, 0.15); }
+        .row-acc { background-color: rgba(16, 185, 129, 0.15); }
+
+        .disclaimer-report {
+            border-top: 1px solid var(--border-color);
+            padding-top: 20px;
+            margin-top: 40px;
+            font-size: 12px;
+            color: var(--text-muted);
+            text-align: justify;
+        }
+
+        /* Printable Media Queries overrides */
+        @media print {
+            .no-print-zone {
+                display: none !important;
+            }
+            body.print-report {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                padding: 0 !important;
+            }
+            .report-wrapper {
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                max-width: 100% !important;
+            }
+            .sum-card {
+                border: 1px solid #cbd5e1 !important;
+                background: #ffffff !important;
+            }
+            .clause-item {
+                border: 1px solid #cbd5e1 !important;
+                background: #ffffff !important;
+                page-break-inside: avoid;
+            }
+            .pda-report-table th, .pda-report-table td {
+                border: 1px solid #cbd5e1 !important;
+                color: #000000 !important;
+            }
+            .pda-report-table th {
+                background-color: #f1f5f9 !important;
+            }
+            .row-err { background-color: #fee2e2 !important; }
+            .row-acc { background-color: #d1fae5 !important; }
+            .badge-success { color: #065f46 !important; border: 1px solid #059669 !important; }
+            .badge-danger { color: #991b1b !important; border: 1px solid #dc2626 !important; }
+            .badge-rule { color: #075985 !important; border: 1px solid #0284c7 !important; }
+            .section-title {
+                color: #0284c7 !important;
+                border-bottom: 2px solid #e2e8f0 !important;
+            }
+            .report-title {
+                color: #000000 !important;
+            }
+            .text-gradient {
+                background: none !important;
+                -webkit-text-fill-color: initial !important;
+                color: #0f172a !important;
+            }
+            .error-box { background: #fef2f2 !important; border: 1px solid #fca5a5 !important; color: #7f1d1d !important; }
+            .sugg-box { background: #ecfeff !important; border: 1px solid #a5f3fc !important; color: #164e63 !important; }
+            .disclaimer-report { color: #475569 !important; border-top: 1px solid #cbd5e1 !important; }
+        }
+    </style>
+</head>
+<body class="print-report">
+    {% if not download_mode %}
+    <div class="no-print-zone max-width-wrapper">
+        <button onclick="window.print()" class="btn-report btn-primary">🖨️ Print / Save as PDF</button>
+        <a href="{{ url_for('download_report', report_id=report.id) }}" class="btn-report btn-secondary">📥 Download Report File</a>
+        <a href="{{ url_for('validate') }}" class="btn-report btn-secondary">← Back to Validator</a>
+    </div>
+    {% endif %}
+
+    <div class="report-wrapper">
+        <div class="report-header">
+            <h1 class="report-title">Legal Contract Grammar <span class="text-gradient">Validation Report</span></h1>
+            <div class="metadata-grid">
+                <div class="metadata-item"><strong>Report ID:</strong> {{ report.id }}</div>
+                <div class="metadata-item"><strong>Document Type:</strong> Contract Clause Checklist</div>
+                <div class="metadata-item"><strong>Date:</strong> 2026-08-28</div>
+                <div class="metadata-item"><strong>Validation Engine:</strong> Pushdown Automaton (PDA) v1.0</div>
+            </div>
+        </div>
+
+        <div class="summary-box">
+            <div class="sum-card">
+                <span class="sum-value {% if report.pda_status == 'ACCEPTED' %}status-accepted{% elif report.pda_status == 'PARTIALLY ACCEPTED' %}status-partially-accepted{% else %}status-rejected{% endif %}">
+                    {{ report.pda_status }}
+                </span>
+                <span class="sum-label">PDA Acceptance</span>
+            </div>
+            
+            <div class="sum-card">
+                <span class="sum-value">{{ report.score }}%</span>
+                <span class="sum-label">Validation Score</span>
+            </div>
+
+            <div class="sum-card">
+                <span class="sum-value text-success">{{ report.valid_count }}</span>
+                <span class="sum-label">Valid Clauses</span>
+            </div>
+
+            <div class="sum-card">
+                <span class="sum-value text-danger">{{ report.invalid_count }}</span>
+                <span class="sum-label">Invalid Clauses</span>
+            </div>
+        </div>
+
+        <h2 class="section-title">Predefined CFG Rules Used</h2>
+        <p style="font-size: 14px; margin-bottom: 20px; color: var(--text-muted);">
+            Each clause was tokenized and verified against the production rule: <code>CLAUSE → PAYMENT_CLAUSE | DELIVERY_CLAUSE | CONFIDENTIALITY_CLAUSE | TERMINATION_CLAUSE | OBLIGATION_CLAUSE</code>.
+        </p>
+
+        <h2 class="section-title">Clause-by-Clause Evaluation</h2>
+        <div class="report-clauses">
+            {% for clause in report.clauses %}
+            <div class="clause-item {% if clause.accepted %}clause-valid{% else %}clause-invalid{% endif %}">
+                <div class="clause-hdr">
+                    <span class="clause-num">Clause #{{ clause.index }}</span>
+                    <div style="display: flex; gap: 8px;">
+                        <span class="badge {% if clause.accepted %}badge-success{% else %}badge-danger{% endif %}">
+                            {% if clause.accepted %}ACCEPTED{% else %}REJECTED{% endif %}
+                        </span>
+                        {% if clause.accepted %}
+                        <span class="badge badge-rule">{{ clause.matched_rule }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <p class="clause-txt">"{{ clause.original_text }}"</p>
+                
+                {% if not clause.accepted %}
+                <div class="error-box">
+                    <strong>❌ Parse Error:</strong> {{ clause.error.message }}
+                </div>
+                <div class="sugg-box">
+                    <strong>💡 Suggestion:</strong> "{{ clause.error.suggestion.suggestion_text }}"
+                    <br>
+                    <small>Reason: {{ clause.error.suggestion.explanation }}</small>
+                </div>
+                {% endif %}
+
+                <!-- Render PDA transition logs directly on report for grading records -->
+                <h4 class="log-heading">PDA Stack Transition Log</h4>
+                <table class="pda-report-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">Step</th>
+                            <th style="width: 50px;">State</th>
+                            <th style="width: 100px;">Input</th>
+                            <th>Stack State (Top → Bottom)</th>
+                            <th>Operation</th>
+                            <th style="width: 60px;">Next</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for step in clause.pda_log %}
+                        <tr class="{% if 'REJECT' in step.action %}row-err{% elif 'ACCEPT' in step.action %}row-acc{% endif %}">
+                            <td>{{ step.step }}</td>
+                            <td>{{ step.state }}</td>
+                            <td>{{ step.input_symbol }}</td>
+                            <td>{{ step.stack }}</td>
+                            <td>{{ step.action }}</td>
+                            <td>{{ step.next_state }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="disclaimer-report">
+            <strong>Legal Disclaimer:</strong> This document represents a structural grammar analysis report generated by a simulated compiler parser. It is an educational Theory of Computation project output. It does NOT evaluate legal validity, compliance, enforceability, or business risks of the contract, nor does it provide legal representation or advice. Always consult qualified legal professionals for contract drafting.
+        </div>
+    </div>
+</body>
+</html>

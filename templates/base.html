@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}PDA Contract Grammar Validator{% endblock %}</title>
+    
+    <!-- Google Fonts: Outfit (modern, geometric), Inter (readable body), and JetBrains Mono (monospaced for ToC data) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Custom Style Sheets -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="background-decorations">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+        <div class="glow-orb orb-3"></div>
+    </div>
+    
+    <header class="navbar-container">
+        <nav class="navbar">
+            <div class="logo">
+                <a href="{{ url_for('index') }}">
+                    <span class="logo-accent">PDA</span> Validator
+                </a>
+            </div>
+            <ul class="nav-links">
+                <li><a href="{{ url_for('index') }}" class="{% if request.path == '/' %}active{% endif %}">Home</a></li>
+                <li><a href="{{ url_for('validate') }}" class="{% if request.path == '/validate' %}active{% endif %}">Validate Contract</a></li>
+                <li><a href="{{ url_for('grammar') }}" class="{% if request.path == '/grammar' %}active{% endif %}">Grammar Rules</a></li>
+                <li><a href="{{ url_for('pda') }}" class="{% if request.path == '/pda' %}active{% endif %}">PDA Simulator</a></li>
+                <li><a href="{{ url_for('about') }}" class="{% if request.path == '/about' %}active{% endif %}">About Project</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <p class="disclaimer">
+                <strong>Disclaimer:</strong> This application is strictly an educational tool demonstrating Theory of Computation concepts (Context-Free Grammar and Pushdown Automata). It performs structural grammar validation only and does not provide legal advice, nor does it determine whether a contract is legally enforceable, compliant, or legally valid.
+            </p>
+            <p class="copyright">&copy; 2026 Academic Capstone Project - PDA-Driven Grammar Validator</p>
+        </div>
+    </footer>
+
+    <!-- Custom Script -->
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

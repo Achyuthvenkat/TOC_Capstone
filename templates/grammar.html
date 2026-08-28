@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Grammar Rules - PDA Contract Grammar Validator{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Context-Free Grammar (CFG) Rules</h1>
+    <p class="subtitle">Detailed overview of the formal grammar rules designed for legal contract clause parsing.</p>
+</div>
+
+<div class="grammar-layout">
+    <!-- Production Rules Section -->
+    <div class="grammar-section glass-card">
+        <h2>Production Rules</h2>
+        <p class="section-desc">The production rules define how non-terminal variables can be expanded. The start symbol is <span class="badge badge-accent">S</span>.</p>
+        
+        <div class="rules-container">
+            {% for lhs, rhs_list in rules.items() %}
+            <div class="rule-line">
+                <span class="rule-lhs font-mono">{{ lhs }}</span>
+                <span class="rule-arrow">→</span>
+                <span class="rule-rhs font-mono">
+                    {% for rhs in rhs_list %}
+                        {% for sym in rhs %}
+                            {% if sym in rules %}
+                                <span class="sym-nonterminal" title="{{ non_terminal_desc[sym] }}">{{ sym }}</span>
+                            {% else %}
+                                <span class="sym-terminal" title="{{ terminal_examples[sym] }}">'{{ sym }}'</span>
+                            {% endif %}
+                        {% endfor %}
+                        {% if not loop.last %}<span class="rule-or">|</span>{% endif %}
+                    {% endfor %}
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Symbols Glossary -->
+    <div class="grammar-glossary">
+        <!-- Non-Terminals -->
+        <div class="grammar-section glass-card">
+            <h2>Non-Terminals (Variables)</h2>
+            <p class="section-desc">Abstract variables representing syntactic clause constructs that expand into further sub-structures or words.</p>
+            
+            <div class="table-container">
+                <table class="glossary-table">
+                    <thead>
+                        <tr>
+                            <th>Symbol</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sym, desc in non_terminal_desc.items() %}
+                        <tr>
+                            <td><code class="code-nonterminal">{{ sym }}</code></td>
+                            <td>{{ desc }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Terminals -->
+        <div class="grammar-section glass-card">
+            <h2>Terminals (Lexicon)</h2>
+            <p class="section-desc">The actual words or token classes (like numbers) that cannot expand further and make up the final contract sentence.</p>
+            
+            <div class="table-container">
+                <table class="glossary-table">
+                    <thead>
+                        <tr>
+                            <th>Terminal Word</th>
+                            <th>Description / Lexical Category</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for word, example in terminal_examples.items() %}
+                        <tr>
+                            <td><code class="code-terminal">'{{ word }}'</code></td>
+                            <td>{{ example }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="academic-context glass-card">
+    <h2>CFG in Theory of Computation</h2>
+    <p>
+        A Context-Free Grammar is formally defined as a 4-tuple: $G = (V, \Sigma, R, S)$ where:
+    </p>
+    <ul class="academic-list">
+        <li><strong>$V$ (Variables/Non-Terminals)</strong>: A finite set of variables (e.g., <code>PAYMENT_CLAUSE</code>, <code>SUBJECT</code>, <code>OBLIGATION</code>).</li>
+        <li><strong>$\Sigma$ (Terminals)</strong>: A finite set of characters or words disjoint from $V$ (e.g., <code>'shall'</code>, <code>'pay'</code>, <code>'buyer'</code>).</li>
+        <li><strong>$R$ (Production Rules)</strong>: A relation mapping $V \to (V \cup \Sigma)^*$, which allows replacing a variable with a string of variables and terminals.</li>
+        <li><strong>$S$ (Start Symbol)</strong>: The designated variable in $V$ where derivations begin (here, <code>S</code>).</li>
+    </ul>
+    <p>
+        Because this grammar is context-free, the expansion of a variable is independent of the surrounding symbols, allowing a Pushdown Automaton to parse it using simple stack operations.
+    </p>
+</div>
+{% endblock %}

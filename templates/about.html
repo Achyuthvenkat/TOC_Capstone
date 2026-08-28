@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}About Project - PDA Contract Grammar Validator{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Project Documentation & Theory</h1>
+    <p class="subtitle">An academic review of Context-Free Grammars, Pushdown Automata, and their application to legal contract structure validation.</p>
+</div>
+
+<div class="about-container">
+    <!-- Theoretical Foundations -->
+    <div class="theory-section glass-card">
+        <h2>Theoretical Foundations</h2>
+        
+        <h3>1. Formal Languages & Chomsky Hierarchy</h3>
+        <p>
+            In computer science and linguistics, formal languages are classified by the <strong>Chomsky Hierarchy</strong> based on their generative power. 
+            Legal contract clauses containing nested structures (such as matching subjects, obligation verbs, actions, and optional conditional bounds) cannot be parsed by regular expressions (Finite Automata) because they require memory to count or pair items. 
+            Therefore, we model legal clause syntax using <strong>Context-Free Grammars (CFGs)</strong>, which are recognized by <strong>Pushdown Automata (PDAs)</strong>.
+        </p>
+
+        <h3>2. Context-Free Grammar (CFG)</h3>
+        <p>
+            A Context-Free Grammar is defined as $G = (V, \Sigma, R, S)$. In this project:
+        </p>
+        <ul class="academic-list">
+            <li><strong>$V$ (Non-Terminals)</strong>: Syntactic groupings such as <code>SUBJECT</code>, <code>OBLIGATION</code>, <code>ACTION</code>, <code>TIME</code>.</li>
+            <li><strong>$\Sigma$ (Terminals)</strong>: Specific legal lexicon tokens like <code>'shall'</code>, <code>'pay'</code>, <code>'buyer'</code>.</li>
+            <li><strong>$R$ (Productions)</strong>: Rules mapping variables to strings of terminals and variables. E.g., <code>PAYMENT_CLAUSE → SUBJECT OBLIGATION pay OBJECT TIME</code>.</li>
+            <li><strong>$S$ (Start Symbol)</strong>: The root, representing a complete valid <code>CLAUSE</code>.</li>
+        </ul>
+
+        <h3>3. Pushdown Automata (PDA)</h3>
+        <p>
+            A Pushdown Automaton is a Finite Automaton extended with a stack (LIFO memory). It is formally defined as a 7-tuple:
+            $$M = (Q, \Sigma, \Gamma, \delta, q_0, Z_0, F)$$
+            Where:
+        </p>
+        <ul class="academic-list">
+            <li><strong>$Q$</strong>: Finite set of states $\{q_0, q_1, q_{accept}, q_{error}\}$.</li>
+            <li><strong>$\Sigma$</strong>: Input alphabet (words in the contract clause).</li>
+            <li><strong>$\Gamma$</strong>: Stack alphabet (variables in $V$ and terminals in $\Sigma$).</li>
+            <li><strong>$\delta$</strong>: Transition function mapping $Q \times (\Sigma \cup \{\epsilon\}) \times \Gamma \to \mathcal{P}(Q \times \Gamma^*)$.</li>
+            <li><strong>$q_0$</strong>: Initial state ($q_0$).</li>
+            <li><strong>$Z_0$</strong>: Start stack symbol ($S$).</li>
+            <li><strong>$F$</strong>: Accepting states ($F = \{q_{accept}\}$).</li>
+        </ul>
+    </div>
+
+    <!-- Architecture & Workflow -->
+    <div class="theory-section glass-card">
+        <h2>System Architecture</h2>
+        <p>
+            The project coordinates these mathematical structures through the following pipeline:
+        </p>
+        
+        <div class="workflow-diagram">
+            <div class="flow-step">
+                <span class="step-num">1</span>
+                <strong>Contract Input</strong>
+                <p>User submits legal draft</p>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">
+                <span class="step-num">2</span>
+                <strong>Tokenization</strong>
+                <p>Whitespace normalization & word segmentation</p>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">
+                <span class="step-num">3</span>
+                <strong>PDA Parser</strong>
+                <p>BFS configuration search with LIFO stack</p>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">
+                <span class="step-num">4</span>
+                <strong>Accept / Reject</strong>
+                <p>Accepted paths display VALID; rejected branches prompt diagnostics</p>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">
+                <span class="step-num">5</span>
+                <strong>Error Suggestion</strong>
+                <p>Backtracking editor recommends corrections</p>
+            </div>
+        </div>
+
+        <h3>Conversion of CFG to PDA</h3>
+        <p>
+            This system implements the standard top-down CFG-to-PDA parsing algorithm:
+        </p>
+        <ol class="academic-list">
+            <li><strong>Initialization</strong>: The PDA starts in state $q_0$, pushes $S$ onto the stack, and transitions to state $q_1$ on $\epsilon$-input.</li>
+            <li><strong>Expansion ($\epsilon$-transition)</strong>: If a non-terminal $A$ is on top of the stack, the PDA pops $A$ and pushes the right-hand side of a production rule $A \to \alpha$ onto the stack.</li>
+            <li><strong>Match (Input transition)</strong>: If a terminal $a$ is on top of the stack, it must match the current input symbol $a$. The PDA pops $a$ and advances the input pointer.</li>
+            <li><strong>Acceptance</strong>: If the stack is empty and the input has been fully read, the PDA transitions to $q_{accept}$ and halts.</li>
+        </ol>
+
+        <h3>BFS Non-Deterministic Simulation</h3>
+        <p>
+            Because CFGs can have multiple alternative productions, a parser must choose which rule to expand (non-determinism). 
+            Our Python backend simulates this by keeping a queue of active configurations. 
+            If any path succeeds, the string is accepted. 
+            If all paths die, the path that consumed the most input tokens is selected as the failure configuration to pinpoint the error location.
+        </p>
+    </div>
+</div>
+{% endblock %}

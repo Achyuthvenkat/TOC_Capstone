@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Home - PDA-Driven Legal Contract Grammar Validator{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="hero-content text-center">
+        <h1 class="hero-title animate-fade-in">
+            PDA-Driven Grammar Validator <br>
+            <span class="text-gradient">for Legal Contract Drafting</span>
+        </h1>
+        <p class="hero-subtitle animate-fade-in-delayed">
+            Validate predefined legal contract structures using Context-Free Grammar (CFG) and Pushdown Automata (PDA) stacks.
+        </p>
+        
+        <div class="hero-cta animate-fade-in-delayed-more">
+            <a href="{{ url_for('validate') }}" class="btn btn-primary btn-large">Start Validation</a>
+            <a href="{{ url_for('grammar') }}" class="btn btn-secondary btn-large">View Grammar</a>
+            <a href="{{ url_for('pda') }}" class="btn btn-accent btn-large">Open PDA Simulator</a>
+        </div>
+    </div>
+</div>
+
+<div class="info-grid">
+    <div class="info-card glass-card">
+        <div class="info-icon text-primary">⚙️</div>
+        <h3>Core Concept</h3>
+        <p>
+            This capstone project bridges the gap between <strong>Theory of Computation (ToC)</strong> and practical software applications. It parses legal clauses, maps them to formal grammatical categories (CFG), and executes them on a simulated <strong>Pushdown Automaton (PDA)</strong> using stack operations.
+        </p>
+    </div>
+
+    <div class="info-card glass-card">
+        <div class="info-icon text-accent">📚</div>
+        <h3>CFG Representation</h3>
+        <p>
+            Legal contracts are highly structured, making them excellent candidates for formal languages. The grammar rules define acceptable sentence structures (e.g., Payment, Delivery, and Termination clauses) containing subjects, obligations, verbs, objects, and time bounds.
+        </p>
+    </div>
+
+    <div class="info-card glass-card">
+        <div class="info-icon text-success">🥞</div>
+        <h3>PDA Stack Validation</h3>
+        <p>
+            The engine maps input words directly to PDA configurations. By pushing grammatical symbols to the stack and popping them upon successful matches, it traces the execution paths and verifies if the clause belongs to the grammar's recognized language.
+        </p>
+    </div>
+</div>
+
+<div class="academic-context glass-card">
+    <h2>Project Overview & Objectives</h2>
+    <div class="overview-section">
+        <p>
+            In computer science theory, regular expressions (Finite Automata) are insufficient for parsing languages with nested dependencies or paired structures. This project implements a <strong>non-deterministic PDA parser</strong> in Python to demonstrate:
+        </p>
+        <ul class="academic-list">
+            <li><strong>Formal Grammar Mapping</strong>: Writing a Context-Free Grammar for a specialized domain (legal text).</li>
+            <li><strong>Configuration Space Exploration</strong>: Using Breadth-First Search (BFS) to simulate non-deterministic state changes and branch matching.</li>
+            <li><strong>Stack Operation Tracing</strong>: Revealing standard PUSH/POP/MATCH transitions in an educational UI.</li>
+            <li><strong>Compiler Diagnostics</strong>: Highlighting exactly where parsing fails and backtracking to suggest edits using token insertions/deletions.</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
